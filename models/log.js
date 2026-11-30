@@ -1,9 +1,12 @@
 import mongoose from "mongoose";
 const logSchema = new mongoose.Schema({
-  typeoflog: String,
-  origin: String,
+  typeoflog: String, //checkout approve, checkout deny, account remove, etc.
+  origin: String, //stores email of log originator
   timestamp: Date,
+},
+{
+  collection: "logs"
 });
 
-const LogSchema = mongoose.model("log", logSchema);
+const LogSchema = mongoose.model("log", logSchema, "logs");
 export default LogSchema;

@@ -6,6 +6,9 @@ dotenv.config(); //set up our dotenv file
 
 //import all our models
 import GameSchema from "./models/game.js";
+import CheckoutSchema from "./models/checkoutrequest.js";
+import LogSchema from "./models/log.js";
+import AccountSchema from "./models/account.js";
 
 mongoose.connect(process.env.MONGO_URL) //connect to our database using the MONGO_URL variable from our .env file
 .then((result) => {
@@ -32,11 +35,21 @@ app.get('/changepassword.ejs', (req, res) => {
 app.get('/login.ejs', (req, res) => {
     res.render('login')
 });
-app.get('/managerview.ejs', (req, res) => {
-    res.render('managerview')
+app.get('/managerview.ejs', async (req, res) => {
+    const accounts = await AccountSchema.find();
+    const logs = await LogSchema.find({accounttype: "Officer"});
+    res.render('managerview', {account: accounts, log: logs})
 });
-app.get('/officerview.ejs', (req, res) => {
-    res.render('officerview')
+app.get('/officerview.ejs', async (req, res) => {
+
+    //fetch all pending checkouts from db
+    const pendingcheckouts = await CheckoutSchema.find({checkouttype: "Pending"});
+    //fetch all active checkouts from db
+    const activecheckouts = await CheckoutSchema.find({checkouttype: "Active"});
+
+    //render page and pass queries as json arguments
+    res.render('officerview', {pending : pendingcheckouts, active: activecheckouts});
+
 });
 
 

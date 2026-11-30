@@ -16,7 +16,47 @@
     </ul>
     <h1>Officer Dashboard</h1>
 
+    <!--table for pending checkout requests-->
+    <h2>Pending Checkout Requests</h2>
+        <table class ="items">
+        <tr>
+            <th>Email</th>
+            <th>Games Checked out</th>
+            <th>Return Date</th>
+            <th>Approve</th>
+            <th>Deny</th>
+        </tr>
+        <% pending.forEach(function(item){ %>
+        <tr>
+            <td><%= item.email%></td>
+            <td></td> <!--somehow diplay the games checked out-->
+            <td><%= item.estimatedreturndate%></td>
+            <td><button>Approve</button></td>
+            <td><button>Deny</button></td>
+        </tr>
+        <% }) %>
+        </table>
 
+    <!--table for active checkout requests-->
+    <h2>Active Checkout Requests</h2>
+        <table class ="items">
+        <tr>
+            <th>Email</th>
+            <th>Games Checked out</th>
+            <th>Due By</th>
+            <th>Check Games Back In</th>
+            <th>Send Email Reminder</th>
+        </tr>
+        <% active.forEach(function(item){ %>
+        <tr>
+            <td><%= item.email%></td>
+            <td></td> <!--somehow diplay the games checked out-->
+            <td><%= item.estimatedreturndate%></td>
+            <td><button>Check Back In</button></td>
+            <td><button>Send Email Reminder</button></td>
+        </tr>
+        <% }) %>
+        </table>
 
     
 
