@@ -34,7 +34,11 @@
         <td><%= item.maxplayers%></td>
         <td><%= item.ischeckedout %></td>
         <td><%= item.expectedreturndate%></td>
-        <td><button>Add to Cart</button></td>
+        <td>
+            <button onclick="addToCart(<%= item.gameid %>)">
+                Add to Cart
+            </button>
+        </td>
     </tr>
     <% }) %>
     </table>
@@ -42,5 +46,18 @@
     
 
 </main>
+<script>
+    function addToCart(gameId) {
+        let cart = JSON.parse(localStorage.getItem("checkoutCart")) || [];
+
+        if (!cart.includes(gameId)) {
+            cart.push(gameId);
+            localStorage.setItem("checkoutCart", JSON.stringify(cart));
+            alert("Game added to cart!");
+        } else {
+            alert("This game is already in your cart.");
+        }
+    }
+</script>
 </body>
 </html>
