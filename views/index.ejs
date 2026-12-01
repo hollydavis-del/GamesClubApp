@@ -31,9 +31,9 @@
     <tr>
         <td><%= item.gameTitle%></td>
         <td><%= item.minPlayers %></td>
-        <td><%= item.maxPlayers%></td>
-        <td><%= item.ischeckedout %></td>
-        <td><%= item.expectedreturndate%></td>
+        <td><%= item.maxPlayers %></td>
+        <td><%= item.available? 'Yes' : 'No' %></td>
+        <td><%= item.returnDate ? item.toLocalDateString(): 'N/A' %></td>
         <td><button>Add to Cart</button></td>
     </tr>
     <% }) %>

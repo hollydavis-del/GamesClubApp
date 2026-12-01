@@ -7,6 +7,11 @@ const gameSchema = new mongoose.Schema({
   numCopies: Number,
   replacementCost: Number,
   category: Array,
+  condition: String,
+  available: Boolean,
+  returnDate: Date,
+  comment: String,
+  copyNumber: Number
 },
 {
   collection: "games"
