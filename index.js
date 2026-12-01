@@ -13,6 +13,8 @@ import AccountSchema from "./models/account.js";
 mongoose.connect(process.env.MONGO_URL) //connect to our database using the MONGO_URL variable from our .env file
 .then((result) => {
     console.log('connected to Mongodb');
+    // Test
+    console.log('Database: ', mongoose.connection.name);
 }).catch((err) => {
     console.error(err);
 });
@@ -21,9 +23,20 @@ app.set('view engine', 'ejs'); //using ejs
 app.use(express.static('public')); //static path for our css
 
 //getting our index.ejs page, displaying game inventory
+// app.get('/', async (req, res) => {
+//     const gameinventory = await GameSchema.find();
+//     res.render('index', {inventory : gameinventory});
+// });
+
+// Test
 app.get('/', async (req, res) => {
     const gameinventory = await GameSchema.find();
-    res.render('index', {inventory : gameinventory});
+
+    console.log(gameinventory[0]);
+
+    res.render('index', {
+        inventory: gameinventory
+    });
 });
 
 app.get('/cart.ejs', (req, res) => {

@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
 const gameSchema = new mongoose.Schema({
-  gameid: Number,
-  title: String,
-  minplayers: Number,
-  maxplayers: Number,
-  ischeckedout: Boolean,
-  expectedreturndate: Date,
-  price: Number,
+  gameTitle: String,
+  gameDescription: String,
+  minPlayers: Number,
+  maxPlayers: Number,
+  numCopies: Number,
+  replacementCost: Number,
+  category: Array,
 },
 {
   collection: "games"
