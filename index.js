@@ -196,7 +196,7 @@ app.post('/login', async (req, res) => {
     const user = {email: email};
     const authtoken = jwt.sign(user, process.env.ACCESSTOKEN); //create our super secret authentication token with signature by user's email and our secret key from our .env file
 
-    //console.log(authtoken); //sanity check to ensure our token is being generated and sent to the user
+    res.cookie('emailcookie', email, {maxAge:9000, httpOnly:true}); //store the user's email in a cookie for future use, such as logging actions in the database
 
     //handle redirection to the appropriate view based on the account type of the user
     if (getuseraccount.accounttype == "Officer")
@@ -273,7 +273,8 @@ app.post('/approveCheckoutRequest', async (req, res) => {
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 
     //add log and email implementation here
-    //LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Approved", originator: email}); //create a new log entry in the database for the checkout request
+    const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who denied the checkout request
+    LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Approved", originator: email}); //create a new log entry in the database for the checkout request
 });
 //handle post request for officer to deny a pending checkout request
 app.post('/denyCheckoutRequest', async (req, res) => {
@@ -284,7 +285,8 @@ app.post('/denyCheckoutRequest', async (req, res) => {
     
 
     //add log and email implementation here
-    //LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Denied", originator: email}); //create a new log entry in the database for the checkout request
+    const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who denied the checkout request
+    LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Denied", originator: email}); //create a new log entry in the database for the checkout request
 });
 
 app.post('/checkinGame', async (req, res) => {
@@ -305,7 +307,8 @@ app.post('/checkinGame', async (req, res) => {
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 
     //add log and email implementation here
-    //LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Completed", originator: email}); //create a new log entry in the database for the checkout request
+    const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who checked in the game
+    LogSchema.create({timestamp: Date.now(), typeoflog: "Game checked back in", originator: email}); //create a new log entry in the database for the checkout request
 });
 
 app.listen(process.env.PORT, () => { //start our server on the PORT variable from our .env file
