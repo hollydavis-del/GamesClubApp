@@ -30,7 +30,7 @@
         <tr>
             <td><%= item.email%></td>
             <td> <!--handle displaying the names of each game checked out-->
-                <% item.games %>
+                <% item.games[0]%> <!--still has to be fixed :( -->
             </td>
             <td><%= item.estimatedreturndate ? item.estimatedreturndate.toLocaleDateString(): 'N/A' %></td>
             <td>
@@ -62,14 +62,14 @@
         <tr>
             <td><%= item.email%></td>
             <td></td> <!--somehow diplay the games checked out-->
-            <td><%= item.estimatedreturndate%></td>
+            <td><%= item.estimatedreturndate ? item.estimatedreturndate.toLocaleDateString(): 'N/A' %></td>
             <td><!--handle checking game back in-->
                 <form action="/checkinGame" method="POST">
-                <input type="hidden" name="request" value="<%= item%>">
+                <input type="hidden" name="checkoutid" value="<%= item.checkoutid%>">
                 <input type="submit" value="Check Game Back In">
                 </form>
             </td>
-            <td><button>Send Email Reminder</button></td>
+            <td><button>Send Email Reminder</button></td> <!-- Placeholder for email reminder functionality -->
         </tr>
         <% }) %>
         </table>

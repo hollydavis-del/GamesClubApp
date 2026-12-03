@@ -4,7 +4,7 @@ const checkoutSchema = new mongoose.Schema({
   checkouttype: String, //either active, pending, completed, or denied
   email:String,
   estimatedreturndate: Date,
-  games: [{type: mongoose.Schema.Types.ObjectId, ref: 'game'}],
+  games: [{type: Number}], //array of gameids
 },
 {
   collection: "checkoutrequests"

@@ -121,7 +121,7 @@ app.post('/completecheckout', async (req, res) => {
             res.status(404).send("Game not found");
             return;
         }
-        gamearray.push(game); //add the game object to the array
+        gamearray.push(game.gameId); //add the game object to the array
     }
 
     //create a new checkout request in the database with the passed email and estimated return date, while passing our array of game objects to the games field of the checkout request
@@ -129,8 +129,6 @@ app.post('/completecheckout', async (req, res) => {
 
     req.cookies['cart'] = []; //clear the cart cookie after the checkout request has been submitted
     res.send("Checkout request submitted successfully! We'll get back to you soon!");
-
-
 
 
     //NEED IMPLEMENATION FOR EMAILS AND LOGS HERE
@@ -269,7 +267,7 @@ app.post('/approveCheckoutRequest', async (req, res) => {
     //now we need to update the games in the checkout request to be unavailable
     var checkout = await CheckoutSchema.findOne({checkoutid:checkoutid}); //find the checkout request in the database
     for (let i = 0; i < checkout.games.length; i++) { //loop through the games in the checkout request
-        await GameSchema.updateOne({gameId: checkout.games[i].gameId}, {available: false}); //update the game in the database to be unavailable
+        await GameSchema.updateOne({gameId: checkout.games[i]}, {available: false}); //update the game in the database to be unavailable
     }
 
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
@@ -281,7 +279,9 @@ app.post('/approveCheckoutRequest', async (req, res) => {
 app.post('/denyCheckoutRequest', async (req, res) => {
     const {checkoutid} = req.body; //pull checkout mongodb object from the form submission
     await CheckoutSchema.updateOne({checkoutid: checkoutid }, { checkouttype: "Denied" }); //update the checkout request in the database to denied
+
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+    
 
     //add log and email implementation here
     //LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Denied", originator: email}); //create a new log entry in the database for the checkout request
@@ -293,8 +293,13 @@ app.post('/checkinGame', async (req, res) => {
 
     //now we need to update the games in the checkout request to be available again
     var checkout = await CheckoutSchema.findOne({checkoutid:checkoutid}); //find the checkout request in the database
+    if (!checkout) { //if the checkout request is not found in the database, send a 404 error
+        res.status(404).send("Checkout request not found");
+        return;
+    }
+
     for (let i = 0; i < checkout.games.length; i++) { //loop through the games in the checkout request
-        await GameSchema.updateOne({gameId: checkout.games[i].gameId}, {available: true}); //update the game in the database to be available again
+        await GameSchema.updateOne({gameId: checkout.games[i]}, {available: true}); //update the game in the database to be available again
     }
 
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
