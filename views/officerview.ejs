@@ -29,10 +29,21 @@
         <% pending.forEach(function(item){ %>
         <tr>
             <td><%= item.email%></td>
-            <td></td> <!--somehow diplay the games checked out-->
-            <td><%= item.estimatedreturndate%></td>
-            <td><button>Approve</button></td>
-            <td><button>Deny</button></td>
+            <td> <!--handle displaying the names of each game checked out-->
+                <% item.games %>
+            </td>
+            <td><%= item.estimatedreturndate ? item.estimatedreturndate.toLocaleDateString(): 'N/A' %></td>
+            <td>
+                <form action="/approveCheckoutRequest" method="POST">
+                <input type="hidden" name="checkoutid" value="<%= item.checkoutid%>">
+                <input type="submit" value="Approve Request">
+                </form>
+            </td>
+            <td>
+                <form action="/denyCheckoutRequest" method="POST">
+                <input type="hidden" name="checkoutid" value="<%= item.checkoutid%>">
+                <input type="submit" value="Deny Request">
+            </form></td>
         </tr>
         <% }) %>
         </table>
@@ -52,7 +63,12 @@
             <td><%= item.email%></td>
             <td></td> <!--somehow diplay the games checked out-->
             <td><%= item.estimatedreturndate%></td>
-            <td><button>Check Back In</button></td>
+            <td><!--handle checking game back in-->
+                <form action="/checkinGame" method="POST">
+                <input type="hidden" name="request" value="<%= item%>">
+                <input type="submit" value="Check Game Back In">
+                </form>
+            </td>
             <td><button>Send Email Reminder</button></td>
         </tr>
         <% }) %>

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 const logSchema = new mongoose.Schema({
   typeoflog: String, //checkout approve, checkout deny, account remove, etc.
-  origin: String, //stores email of log originator
+  originator: String, //stores email of log originator
   timestamp: Date,
 },
 {

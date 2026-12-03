@@ -39,16 +39,102 @@ app.use(express.json());
 app.get('/', async (req, res) => {
     const gameinventory = await GameSchema.find();
 
-    console.log(gameinventory[0]);
+    //console.log(gameinventory[0]);
 
     res.render('index', {
         inventory: gameinventory
     });
 });
 
+//handle the post request for adding an item to the cart
+app.post('/addtocart', async (req, res) => {
+    //pull game id from the form submission
+    const gameid = req.body.gameid;
+    //console.log(gameid); //sanity check to ensure the game id is being passed correctly
+
+    //find the game in the database
+    const game = await GameSchema.findOne({ gameId: gameid });
+    if (!game) { //game doesn't exist in the database, send a 404 error
+        res.status(404).send("Game not found");
+        return;
+    }
+    var cartarr = req.cookies['cart'] || []; //initialize an empty array to store the cart items
+    if (cartarr.includes(gameid)) { //check if the game is already in the cart
+        res.send("Game is already in the cart");
+        return;
+    }
+    else
+    {
+        cartarr.push(gameid); //add the game id to the cart array
+        //add the game to the cart
+        res.cookie('cart', cartarr, { maxAge: 900000, httpOnly: true });
+        res.redirect('/'); //redirect to the main page
+    }
+});
+
 //handle get request for user cart page
-app.get('/cart.ejs', (req, res) => {
-    res.render('cart')
+app.get('/cart.ejs', async (req, res) => {
+    
+    //pull cart items from cookie and store into an array
+    var unprocessedcart = req.cookies['cart'] || []; //if no cart cookie exists, initialize an empty array
+    var processedcart = []; //initialize an empty array to store the processed cart items
+
+    //search mongodb for each item in the array and return the corresponding game object
+    for (let i = 0; i < unprocessedcart.length; i++) {
+        const game = await GameSchema.findOne({ gameId: unprocessedcart[i] });
+        if(game.available == false) //if the game is not available, remove it from the cart
+        {
+            //we will not add it to the cart array, but we want to remove it from the list of items in the cart cookie
+            req.cookies['cart'] = unprocessedcart.filter(item => item != unprocessedcart[i]); //filter out the game id from the cart array
+        }       
+        else
+        {
+            processedcart.push(game); //add the game object to the processed cart array
+        }
+    }
+    //render the cart page with the game objects as json arguments
+    res.render('cart', {cart: processedcart})
+});
+
+app.post('/removefromcart', async (req, res) => {
+    //pull game id from the form submission
+    const gameid = req.body.gameid;
+    //console.log(gameid); //sanity check to ensure the game id is being passed correctly
+
+    var cart = req.cookies['cart'] || []; //pull cart items from cookie and store into an array
+    //now we have to handle removing the specific game id from the cart array.
+    cart = cart.filter(item => item != gameid); //filter out the game id from the cart array
+
+
+    res.cookie('cart', cart, { maxAge: 900000, httpOnly: true }); //reset the cookie with the updated cart array
+    res.redirect('/cart.ejs'); //redirect to the cart page to refresh the cart items
+});
+
+app.post('/completecheckout', async (req, res) => {
+    const {email, estimatedreturndate} = req.body; //pull email and estimated return date from the form submission
+
+
+    const gamearray = []; //initialize an empty array to store the game objects
+    for (let i = 0; i < req.cookies['cart'].length; i++) { //loop through the cart array
+        const game = await GameSchema.findOne({ gameId: req.cookies['cart'][i] }); //find the game in the database
+        if (!game) { //game doesn't exist in the database, send a 404 error
+            res.status(404).send("Game not found");
+            return;
+        }
+        gamearray.push(game); //add the game object to the array
+    }
+
+    //create a new checkout request in the database with the passed email and estimated return date, while passing our array of game objects to the games field of the checkout request
+    CheckoutSchema.create({checkoutid:Date.now(), checkouttype: "Pending", email: email, estimatedreturndate: estimatedreturndate, games: gamearray}); //store the cart items in the games field of the checkout request
+
+    req.cookies['cart'] = []; //clear the cart cookie after the checkout request has been submitted
+    res.send("Checkout request submitted successfully! We'll get back to you soon!");
+
+
+
+
+    //NEED IMPLEMENATION FOR EMAILS AND LOGS HERE
+    LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Request", originator: email}); //create a new log entry in the database for the checkout request
 });
 
 //handle get request for our password change page
@@ -89,6 +175,8 @@ app.post('/changepassword', async (req, res) =>
 app.get('/login.ejs', (req, res) => {
     res.render('login')
 });
+
+//handle post request for our login page (where user sends their email and password)
 app.post('/login', async (req, res) => {
     const {email, password} = req.body; //get user passed email and password from our form
     const getuseraccount = await AccountSchema.findOne({email: email}); //find corresponding user account within our db
@@ -172,6 +260,48 @@ app.get('/officerview.ejs', authenticatetoken, async (req, res) => { //calls aut
 
 });
 
+
+//handle post request for officer to approve a pending checkout request
+app.post('/approveCheckoutRequest', async (req, res) => {
+    const {checkoutid} = req.body; //pull checkout mongodb object from the form submission
+    await CheckoutSchema.updateOne({ checkouttype: "Pending", checkoutid: checkoutid }, { checkouttype: "Active" }); //update the checkout request in the database to active
+
+    //now we need to update the games in the checkout request to be unavailable
+    var checkout = await CheckoutSchema.findOne({checkoutid:checkoutid}); //find the checkout request in the database
+    for (let i = 0; i < checkout.games.length; i++) { //loop through the games in the checkout request
+        await GameSchema.updateOne({gameId: checkout.games[i].gameId}, {available: false}); //update the game in the database to be unavailable
+    }
+
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+
+    //add log and email implementation here
+    //LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Approved", originator: email}); //create a new log entry in the database for the checkout request
+});
+//handle post request for officer to deny a pending checkout request
+app.post('/denyCheckoutRequest', async (req, res) => {
+    const {checkoutid} = req.body; //pull checkout mongodb object from the form submission
+    await CheckoutSchema.updateOne({checkoutid: checkoutid }, { checkouttype: "Denied" }); //update the checkout request in the database to denied
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+
+    //add log and email implementation here
+    //LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Denied", originator: email}); //create a new log entry in the database for the checkout request
+});
+
+app.post('/checkinGame', async (req, res) => {
+    const {checkoutid} = req.body; //pull checkout mongodb object from the form submission
+    await CheckoutSchema.updateOne({checkoutid:checkoutid}, { checkouttype: "Completed" }); //update the checkout request in the database to completed
+
+    //now we need to update the games in the checkout request to be available again
+    var checkout = await CheckoutSchema.findOne({checkoutid:checkoutid}); //find the checkout request in the database
+    for (let i = 0; i < checkout.games.length; i++) { //loop through the games in the checkout request
+        await GameSchema.updateOne({gameId: checkout.games[i].gameId}, {available: true}); //update the game in the database to be available again
+    }
+
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+
+    //add log and email implementation here
+    //LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Completed", originator: email}); //create a new log entry in the database for the checkout request
+});
 
 app.listen(process.env.PORT, () => { //start our server on the PORT variable from our .env file
   console.log(`Server is running on port ${process.env.PORT}`);

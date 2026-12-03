@@ -16,9 +16,41 @@
     </ul>
     <h1>Checkout Cart</h1>
 
-    <p>Your checkout cart is currently empty.</p>
-    
+    <h2>Items in your cart: (please note that items that are not available will be removed from your cart)</h2>
 
+    <!--displays items in checkout cart-->
+    <table class ="items">
+    <tr>
+        <th>Name</th>
+    </tr>
+    <% cart.forEach(function(item){ %>
+    <tr>
+        <td><%= item.gameTitle%></td>
+        <td>
+            <!--handle removing items from cart-->
+            <form action="/removefromcart" method="POST">
+                <input type="hidden" name="gameid" value="<%= item.gameId %>">
+                <input type="submit" value="Remove from Cart">
+            </form>
+        </td>
+    </tr>
+    <% }) %>
+    </table>
+
+    <!--a few line breaks for cleanliness for the user view-->
+    <br>
+    <br>
+    <br>
+
+    <!--now that we've allowed users to view/edit their cart, we handle the acutal checkout process-->
+    <form action="/completecheckout" method="POST">
+        <label for="email">DSU Email:</label>
+        <input type="text" id="email" name="email" required><br><br>
+        <label for="estimatedreturndate">Estimated Return Date:</label>
+        <input type="date" id="estimatedreturndate" name="estimatedreturndate" required><br><br>
+        <input type="submit" value="Submit Checkout Request">
+    </form> 
+    <p>Please note that all checkout requests are reviewed by a club officer before being completed.</p>
 
 </main>
 </body>

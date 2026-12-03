@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 const gameSchema = new mongoose.Schema({
+  gameId: Number, //we need a unique identifier for each game, so we can use this to identify the game in our cart
   gameTitle: String,
   gameDescription: String,
   minPlayers: Number,
