@@ -42,6 +42,7 @@
             <td>
                 <form action="/denyCheckoutRequest" method="POST">
                 <input type="hidden" name="checkoutid" value="<%= item.checkoutid%>">
+                <input type="text" id="note" name="note" placeholder="Enter denial note">
                 <input type="submit" value="Deny Request">
             </form></td>
         </tr>

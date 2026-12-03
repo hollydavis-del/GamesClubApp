@@ -277,7 +277,7 @@ app.post('/approveCheckoutRequest', async (req, res) => {
 });
 //handle post request for officer to deny a pending checkout request
 app.post('/denyCheckoutRequest', async (req, res) => {
-    const {checkoutid} = req.body; //pull checkout mongodb object from the form submission
+    const {checkoutid, note} = req.body; //pull checkout mongodb object from the form submission, as well as denial note
     await CheckoutSchema.updateOne({checkoutid: checkoutid }, { checkouttype: "Denied" }); //update the checkout request in the database to denied
 
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
