@@ -29,17 +29,9 @@ app.use(CookieParser());
 app.use(express.json());
 
 
-//getting our index.ejs page, displaying game inventory
-// app.get('/', async (req, res) => {
-//     const gameinventory = await GameSchema.find();
-//     res.render('index', {inventory : gameinventory});
-// });
-
-// Test
+// Getting our index.ejs page, displaying game inventory
 app.get('/', async (req, res) => {
     const gameinventory = await GameSchema.find();
-
-    //console.log(gameinventory[0]);
 
     res.render('index', {
         inventory: gameinventory
@@ -253,20 +245,51 @@ app.get('/officerview.ejs', authenticatetoken, async (req, res) => { //calls aut
     //fetch all active checkouts from db
     const activecheckouts = await CheckoutSchema.find({checkouttype: "Active"});
 
-    //render page and pass queries as json arguments
-    res.render('officerview', {pending : pendingcheckouts, active: activecheckouts});
+    const pendingGameNameArray = [pendingcheckouts.length];
+    const activeGameNameArray = [activecheckouts.length];
 
-});
-
-app.post('/handlegamelist', async (req, res) => { //this function converts the array of game ids into an array of game names to be displayed on the officer view page
-    const {gamelist} = req.body; //pull gamelist from the form submission
-    console.log(gamelist); //sanity check to ensure the gamelist is being passed correctly
-    var gamenames = []; //initialize an empty array to store the game names
-    for (let i = 0; i < gamelist.length; i++) { //loop through the gamelist array
-        const game = await GameSchema.findOne({ gameId: gamelist[i] });
-        gamenames.push(game.gameTitle); //add the game name to the gamenames array
+    for (let i = 0; i < pendingcheckouts.length; i++)
+    {
+        if (pendingGameNameArray[i] == null) //if the array index is null, initialize it to an empty string
+        {
+                pendingGameNameArray[i] = "";
+        }
+        for (let j = 0; j < pendingcheckouts[i].games.length; j++) //loop through all the games in the checkout request
+        {
+            const game = await GameSchema.findOne({gameId: pendingcheckouts[i].games[j]}); //find each game in the checkout request
+            if (j != pendingcheckouts[i].games.length - 1) //splitting paths just to allow for cleaner string concatenation
+            {
+                pendingGameNameArray[i] = pendingGameNameArray[i] + game.gameTitle + ", "; //push name of the game onto the array
+            }
+            else
+            {
+                pendingGameNameArray[i] = pendingGameNameArray[i] + game.gameTitle; //push name of the last game onto the array
+            }
+        }
     }
-    res.json({ gamenames: gamenames }); //send the gamenames array as a JSON response
+    for (let i = 0; i < activecheckouts.length; i++)
+    {
+        if (activeGameNameArray[i] == null) //if the array index is null, initialize it to an empty string
+            {
+                activeGameNameArray[i] = "";
+            }
+        for (let j = 0; j < activecheckouts[i].games.length; j++) //loop through all the games in the checkout request
+        {
+            const game = await GameSchema.findOne({gameId: activecheckouts[i].games[j]}); //find each game in the checkout request
+            if (j != activecheckouts[i].games.length - 1) //splitting paths just to allow for cleaner string concatenation
+            {
+                activeGameNameArray[i] = activeGameNameArray[i] + game.gameTitle + ", "; //push name of the game onto the array
+            }
+            else
+            {
+                activeGameNameArray[i] = activeGameNameArray[i] + game.gameTitle; //push name of the last game onto the array
+            }
+        }
+    }
+
+
+    //render page and pass queries as json arguments
+    res.render('officerview', {pending : pendingcheckouts, active: activecheckouts, pendingarray: pendingGameNameArray, activearray: activeGameNameArray});
 });
 
 //handle post request for officer to approve a pending checkout request
@@ -277,26 +300,32 @@ app.post('/approveCheckoutRequest', async (req, res) => {
     //now we need to update the games in the checkout request to be unavailable
     var checkout = await CheckoutSchema.findOne({checkoutid:checkoutid}); //find the checkout request in the database
     for (let i = 0; i < checkout.games.length; i++) { //loop through the games in the checkout request
-        await GameSchema.updateOne({gameId: checkout.games[i]}, {available: false, returnDate: checkout.estimatedreturndate}); //update the game in the database to be unavailable
+        await GameSchema.updateOne({gameId: checkout.games[i]}, {available: false}); //update the game in the database to be unavailable
     }
+
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 
     //add log and email implementation here
     const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who denied the checkout request
-    LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Approved", originator: email}); //create a new log entry in the database for the checkout request
-
-    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+    if(email) //if email is not null, create a log entry
+    {
+        LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Approved", originator: email}); //create a new log entry in the database for the checkout request
+    }
 });
 //handle post request for officer to deny a pending checkout request
 app.post('/denyCheckoutRequest', async (req, res) => {
     const {checkoutid, note} = req.body; //pull checkout mongodb object from the form submission, as well as denial note
     await CheckoutSchema.updateOne({checkoutid: checkoutid }, { checkouttype: "Denied" }); //update the checkout request in the database to denied
 
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+    
+
     //add log and email implementation here
     const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who denied the checkout request
-    LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Denied", originator: email}); //create a new log entry in the database for the checkout request
-
-
-    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+    if(email) //if email is not null, create a log entry
+    {
+        LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Denied", originator: email}); //create a new log entry in the database for the checkout request
+    }
 });
 
 app.post('/checkinGame', async (req, res) => {
@@ -314,12 +343,14 @@ app.post('/checkinGame', async (req, res) => {
         await GameSchema.updateOne({gameId: checkout.games[i]}, {available: true}); //update the game in the database to be available again
     }
 
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+
     //add log and email implementation here
     const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who checked in the game
-    LogSchema.create({timestamp: Date.now(), typeoflog: "Game checked back in", originator: email}); //create a new log entry in the database for the checkout request
-
-
-    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
+    if(email) //if email is not null, create a log entry
+    {
+        LogSchema.create({timestamp: Date.now(), typeoflog: "Game checked back in", originator: email}); //create a new log entry in the database for the checkout request
+    }
 });
 
 app.listen(process.env.PORT, () => { //start our server on the PORT variable from our .env file

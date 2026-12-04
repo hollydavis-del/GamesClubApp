@@ -31,7 +31,7 @@
             <td><%= item.email%></td>
             <td> <!--handle displaying the names of each game checked out-->
                 
-
+                <%= pendingarray[pending.indexOf(item)] %>
                 
             </td>
             <td><%= item.estimatedreturndate ? item.estimatedreturndate.toLocaleDateString(): 'N/A' %></td>
@@ -65,7 +65,7 @@
         <tr>
             <td><%= item.email%></td>
             <td> <!--handle displaying the names of each game on the request to be checked back in-->
-
+                    <%= activearray[active.indexOf(item)] %>
 
             </td>
             <td><%= item.estimatedreturndate ? item.estimatedreturndate.toLocaleDateString(): 'N/A' %></td>
