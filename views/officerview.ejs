@@ -30,7 +30,9 @@
         <tr>
             <td><%= item.email%></td>
             <td> <!--handle displaying the names of each game checked out-->
-                <% item.games[0]%> <!--still has to be fixed :( -->
+                
+
+                
             </td>
             <td><%= item.estimatedreturndate ? item.estimatedreturndate.toLocaleDateString(): 'N/A' %></td>
             <td>
@@ -62,7 +64,10 @@
         <% active.forEach(function(item){ %>
         <tr>
             <td><%= item.email%></td>
-            <td></td> <!--somehow diplay the games checked out-->
+            <td> <!--handle displaying the names of each game on the request to be checked back in-->
+
+
+            </td>
             <td><%= item.estimatedreturndate ? item.estimatedreturndate.toLocaleDateString(): 'N/A' %></td>
             <td><!--handle checking game back in-->
                 <form action="/checkinGame" method="POST">

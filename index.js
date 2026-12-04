@@ -258,6 +258,16 @@ app.get('/officerview.ejs', authenticatetoken, async (req, res) => { //calls aut
 
 });
 
+app.post('/handlegamelist', async (req, res) => { //this function converts the array of game ids into an array of game names to be displayed on the officer view page
+    const {gamelist} = req.body; //pull gamelist from the form submission
+    console.log(gamelist); //sanity check to ensure the gamelist is being passed correctly
+    var gamenames = []; //initialize an empty array to store the game names
+    for (let i = 0; i < gamelist.length; i++) { //loop through the gamelist array
+        const game = await GameSchema.findOne({ gameId: gamelist[i] });
+        gamenames.push(game.gameTitle); //add the game name to the gamenames array
+    }
+    res.json({ gamenames: gamenames }); //send the gamenames array as a JSON response
+});
 
 //handle post request for officer to approve a pending checkout request
 app.post('/approveCheckoutRequest', async (req, res) => {
@@ -267,26 +277,26 @@ app.post('/approveCheckoutRequest', async (req, res) => {
     //now we need to update the games in the checkout request to be unavailable
     var checkout = await CheckoutSchema.findOne({checkoutid:checkoutid}); //find the checkout request in the database
     for (let i = 0; i < checkout.games.length; i++) { //loop through the games in the checkout request
-        await GameSchema.updateOne({gameId: checkout.games[i]}, {available: false}); //update the game in the database to be unavailable
+        await GameSchema.updateOne({gameId: checkout.games[i]}, {available: false, returnDate: checkout.estimatedreturndate}); //update the game in the database to be unavailable
     }
-
-    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 
     //add log and email implementation here
     const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who denied the checkout request
     LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Approved", originator: email}); //create a new log entry in the database for the checkout request
+
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 });
 //handle post request for officer to deny a pending checkout request
 app.post('/denyCheckoutRequest', async (req, res) => {
     const {checkoutid, note} = req.body; //pull checkout mongodb object from the form submission, as well as denial note
     await CheckoutSchema.updateOne({checkoutid: checkoutid }, { checkouttype: "Denied" }); //update the checkout request in the database to denied
 
-    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
-    
-
     //add log and email implementation here
     const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who denied the checkout request
     LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Denied", originator: email}); //create a new log entry in the database for the checkout request
+
+
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 });
 
 app.post('/checkinGame', async (req, res) => {
@@ -304,11 +314,12 @@ app.post('/checkinGame', async (req, res) => {
         await GameSchema.updateOne({gameId: checkout.games[i]}, {available: true}); //update the game in the database to be available again
     }
 
-    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
-
     //add log and email implementation here
     const email = res.cookie('emailcookie'); //pull the email of the officer from the cookie to log who checked in the game
     LogSchema.create({timestamp: Date.now(), typeoflog: "Game checked back in", originator: email}); //create a new log entry in the database for the checkout request
+
+
+    res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 });
 
 app.listen(process.env.PORT, () => { //start our server on the PORT variable from our .env file
