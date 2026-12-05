@@ -2,87 +2,97 @@
 
 ## Purpose and source of requirements
 
-Project Boardwalk is intended to centralize DSU Games Club inventory and checkout tracking. The attached `PROPOSAL_AND_REQUIREMENTS.md` contains the project proposal and requirements. Those documents state the desired product; they do not establish what this repository currently implements. This status was prepared by comparing the repository's application entry point, Mongoose models, EJS views, package scripts, and the supplied requirements.
+Project Boardwalk is intended to centralize DSU Games Club inventory and checkout tracking. The source proposal and requirements are preserved in `PROPOSAL_AND_REQUIREMENTS.md`. They describe desired behavior; the status below describes code present in main.
 
-The requirements distinguish Must, Should, Could, and Won't. The summary below preserves those priorities and separates them from repository status.
+Status labels mean:
 
-## Implemented in the repository
+- **Implemented (partial):** a code path exists, but it does not yet satisfy the full requirement or has known gaps.
+- **Not implemented:** no corresponding working application path was found.
+- **Implemented:** use only where the repository clearly supports the stated behavior. This review found no major Must requirement fully implemented end to end.
 
-- Express app setup, EJS rendering, and static serving from `public/`.
-- MongoDB connection is attempted using `MONGO_URL`.
-- `GET /` reads all `games` documents and renders `views/index.ejs`.
-- `GET /cart.ejs`, `/changepassword.ejs`, and `/login.ejs` render their corresponding templates.
-- `GET /managerview.ejs` reads account records and log records, then renders the manager template.
-- `GET /officerview.ejs` reads pending and active checkout request records, then renders the officer template.
-- Mongoose schemas declare account, checkout request, game, and log collections.
-- Shared page styling is in `public/css/main.css`.
+## Current application behavior
 
-These are implementation facts, not a claim that the corresponding user workflows are complete. In particular, database read/render paths are not protected by authentication or authorization.
+- Public inventory is read from MongoDB and displayed with title, player counts, availability, and estimated return date.
+- A visitor can add a game to a cart cookie, view the cart, remove a game, and submit a checkout request with an email and estimated return date. A pending request is intended to be stored in MongoDB and the cart cookie cleared.
+- A staff login form posts email and password. The server looks up an account, compares the password against `hashedpassword` with bcrypt, and creates a JWT on success.
+- The Manager and Officer dashboards require a valid JWT cookie to render. The Manager dashboard reads Officer accounts and logs. The Officer dashboard lists pending and active requests and attempts to display their game names.
+- Officer dashboard forms post approve, deny, and check-in actions. Their handlers attempt to change request status, update game availability, and create log records.
+- A password-change form and handler exist. Email sending helpers for a few checkout notifications exist under `utils/`, but are not wired into checkout or decision routes.
 
-## Not implemented or incomplete against requirements
+These paths have meaningful gaps described below. A route or form being present does not mean it is safe or reliable enough for real club use.
 
-| Requirement priority | Intended capability from requirements | Current repository state |
+## Requirements status
+
+| Requirement priority | Capability | Current status |
 |---|---|---|
-| Must | Member checkout form with identity, one or more games, reason, dates/times, email, and damage disclaimer | No checkout submission route or form. Cart page says it is empty; inventory “Add to Cart” buttons have no action. |
-| Must | Return/check-in form with return time and optional damage/comment | No check-in form or submission route. |
-| Must | Officer/Advisor approval or denial, including a recorded denial reason | Dashboard displays placeholder buttons; no decision routes or state transitions. |
-| Must | Three roles: Officer, Member, Advisor; restricted history and inventory access | No authentication/session middleware or route authorization. Account model comment says `Manager`/`Officer`, not the required role set. |
-| Must | Staff inventory view/update, add, condition/damage changes, and removal of lost games | Public inventory is read-only; no inventory mutation routes. |
-| Must | Inventory details: title, category, player count, condition, availability | Game schema only declares title, min/max players, checked-out boolean, expected return date, price, and game ID. Category and condition are absent. |
-| Must | Multiple games per checkout and checkout history | Checkout schema has no games, name, reason, checkout date/time, check-in data, or history fields. No history page/route. |
-| Must | Advisor manages Officer accounts; accounts linked to DSU email | Account schema has email and hashed-password fields but no account-management behavior, email validation, or role enforcement. |
-| Must | Protect credentials and checkout history | `bcrypt` is a dependency and an account field is named `hashedpassword`, but no password hashing/login implementation or history protection is present. HTTPS/transport configuration is outside this app. |
-| Should | Email decisions, new-request notices, and reminders | No email provider, sending code, scheduler, or reminder workflow. |
-| Should | Purchase requests and approval/placement notices | Not present. |
-| Should | Inventory change history and sortable checkout history | A generic log schema and manager log table exist, but no code writes audit events, and no checkout-history view or sorting exists. |
-| Could | Sortable inventory and newly acquired games banner | Not present. |
-| Won't | Require members to create accounts or sign in | The proposal explicitly excludes member accounts; no member authentication is implemented. |
+| Must | Public inventory with title, category, player count, condition, and availability | **Implemented (partial):** listing exists, and the model has category/condition/availability fields. The view currently displays title, min/max players, availability, and return date, but not category or condition. |
+| Must | Member checkout for one or more games | **Implemented (partial):** cart-cookie flow and pending request creation exist for multiple game IDs. Form currently collects email and estimated return date only; name, reason, checkout date/time, return time, and damage disclaimer are absent. The handler has missing validation and async/error-handling gaps. |
+| Must | Member check-in form with return time and optional damage/comment | **Not implemented:** current check-in is a staff dashboard button that marks the request completed; members cannot submit the required return details. |
+| Must | Officer/Advisor approve or deny pending request; denial reason retained | **Implemented (partial):** Officer dashboard forms and POST handlers exist. The denial note is not persisted; the deny handler references an undefined `checkout` variable. The handlers do not verify that the request is pending. |
+| Must | Officer, Member, Advisor roles and server-side access rules | **Implemented (partial):** login checks stored bcrypt hashes and issues a JWT; Manager and Officer dashboard GET routes require a valid token. There is no Advisor or Member role implementation, no role claim/authorization check on dashboard routes, and checkout decision/check-in POST routes are not protected by the JWT middleware. |
+| Must | Officers and Advisors view checkout history | **Not implemented:** dashboard shows pending/active records only; there is no dedicated history view for completed/denied requests. |
+| Must | Staff add/update inventory, record condition/damage, remove lost games | **Not implemented:** no inventory management routes or forms were found. |
+| Must | Advisor manages Officer accounts | **Not implemented:** Manager view lists Officer accounts, but the Remove Account button has no action; no create/update/delete routes exist. |
+| Must | Protect logins and checkout history | **Implemented (partial):** bcrypt comparison and signed JWTs are present. There is no role-based authorization for the dashboard token, no JWT/session revocation or logout, cookies lack `secure`/`sameSite` settings, and password-change code has an un-awaited hash/update flow. No production HTTPS or at-rest data protection is configured here. |
+| Should | Email checkout decisions, new-request notices, and reminders | **Implemented (partial):** `utils/email.js` and `utils/notifications.js` define SMTP-based helpers for new requests and member approval/denial. `index.js` does not call these helpers; reminders/scheduling are absent. `nodemailer`, which `utils/email.js` imports, is not listed in `package.json`, so install it before integrating or using that module. |
+| Should | Purchase requests and purchase notices | **Not implemented.** |
+| Should | Inventory change history and sortable checkout history | **Implemented (partial):** a log schema and some attempted checkout/decision/check-in log writes exist. There is no inventory-change logging or checkout-history sorting. Verify writes and field names before relying on logs. |
+| Could | Sort inventory or show new-games/favorite-games banners | **Not implemented.** |
+| Won't | Require members to register/sign in | Correctly, no member account flow is required; member checkout is anonymous apart from the entered email. |
 
-The source requirements also describe an intuitive interface and reliable hosting. The current project has no deployment configuration, health/readiness handling, backup procedure, or documented production hosting target.
+The project has no production hosting configuration, readiness/health endpoint, documented backup/restore procedure, or operational monitoring.
 
-## Existing routes
+## Routes currently defined
 
-| Method and path | Current behavior |
-|---|---|
-| `GET /` | Query all games and render the inventory. |
-| `GET /cart.ejs` | Render static empty-cart view. |
-| `GET /changepassword.ejs` | Render password-change form; form action has no matching route. |
-| `GET /login.ejs` | Render login form; form action has no matching route. |
-| `GET /managerview.ejs` | Query all accounts and logs with `accounttype: "Officer"`; render manager view. |
-| `GET /officerview.ejs` | Query pending/active checkout requests; render officer view. |
+| Method and path | Current behavior | Access protection in code |
+|---|---|---|
+| `GET /` | Query and render all games. | Public |
+| `POST /addtocart` | Add a game ID to the cart cookie. | Public |
+| `GET /cart.ejs` | Resolve cart IDs and render the cart. | Public |
+| `POST /removefromcart` | Remove a game ID from cart cookie. | Public |
+| `POST /completecheckout` | Attempt to create a pending checkout, log it, clear cart, then redirect. | Public |
+| `GET /checkout-success` | Render checkout success message. | Public |
+| `GET /login.ejs`, `POST /login` | Render login form; validate credentials and issue JWT/cookies. | Public by design |
+| `GET /changepassword.ejs`, `POST /changepassword` | Render and process password change. | No JWT middleware |
+| `GET /managerview.ejs` | Read Officer accounts and logs and render manager page. | Valid JWT only; role is not checked |
+| `GET /officerview.ejs` | Read pending/active requests and game names and render officer page. | Valid JWT only; role is not checked |
+| `POST /approveCheckoutRequest` | Attempt to activate checkout and mark games unavailable. | **Public; no auth middleware** |
+| `POST /denyCheckoutRequest` | Attempt to deny checkout. | **Public; no auth middleware** |
+| `POST /checkinGame` | Attempt to complete checkout and mark games available. | **Public; no auth middleware** |
 
-No POST routes or request-body parsing middleware are defined in `index.js`.
+`express.urlencoded`, `express.json`, and `cookie-parser` middleware are configured. No inventory administration or member check-in submission routes exist.
 
 ## Data model currently declared
 
-All four Mongoose schemas use explicit collection names:
-
 | Collection | Declared fields |
 |---|---|
-| `games` | `gameid` (Number), `title` (String), `minplayers` (Number), `maxplayers` (Number), `ischeckedout` (Boolean), `expectedreturndate` (Date), `price` (Number) |
-| `checkoutrequests` | `checkouttype` (String), `email` (String), `estimatedreturndate` (Date) |
-| `accounts` | `accounttype` (String), `email` (String), `hashedpassword` (String) |
-| `logs` | `typeoflog` (String), `origin` (String), `timestamp` (Date) |
+| `games` | `gameId`, `gameTitle`, `gameDescription`, `minPlayers`, `maxPlayers`, `numCopies`, `replacementCost`, `category`, `condition`, `available`, `returnDate`, `comment`, `copyNumber` |
+| `checkoutrequests` | `checkoutid`, `checkouttype`, `email`, `estimatedreturndate`, `games` (array of game IDs) |
+| `accounts` | `accounttype`, `email`, `hashedpassword` |
+| `logs` | `typeoflog`, `originator`, `timestamp` (number, milliseconds since epoch) |
 
-These schemas do not enforce enumerated statuses, required fields, indexes, or the broader requirements. Comments mention intended values but are not validation rules. MongoDB may contain extra fields beyond the declared schemas; the table only describes fields declared here.
+These schemas do not declare required fields, unique constraints, or status enums. Comments describing statuses are not validation rules. Checkout documents do not retain member name, reason/occasion, checkout time, return/check-in details, or denial reason. Dates are currently submitted as dates, without time-of-day.
 
-## Important caveats for maintainers
+## Known implementation issues to address
 
-- In the inventory template, the `ischeckedout` Boolean is displayed under “Is it Available?” without inversion or status text. Verify the intended meaning before relying on the displayed value.
-- Several forms and buttons are visual placeholders. Avoid treating a rendered control as a working feature.
-- The manager route filters logs by `accounttype`, while the declared log schema does not define that field. Clarify the intended audit-query behavior.
-- `index.js` starts listening without awaiting MongoDB connection success and has no route-level error handling, validation, or readiness endpoint.
-- There is no test command or test runner configured. The Markdown files under `tests/` describe proposed unit, integration, and infrastructure checks; they are test plans, not executable automated tests.
-- The proposal requires protected staff data. Do not expose dashboard routes publicly as if login were enforced.
+- Cart and checkout handlers query game records using `gameId` but do not consistently validate availability or stale/missing cart IDs. The cart view dereferences a missing game record without checking for `null`; filtering unavailable items updates only `req.cookies`, not the response cookie.
+- Checkout creation and log creation are not awaited before redirecting. Failures may be missed, and the success page states that a confirmation email was sent even though the route sends none.
+- The login route creates JWT claims containing only email. Its dashboard middleware verifies a token but does not look up account type or enforce Manager/Officer-specific access. Mutation endpoints are unprotected.
+- Password-change flow does not require a valid session. The template submits `oldPassword`, `newPassword`, and `confirmPassword`, but the handler reads lowercase names, so those values do not match. It also does not await `bcrypt.hash` or the database update.
+- Approval handler does not check for a missing checkout before using it. Denial handler uses an undefined `checkout` variable and does not save the denial note. Check-in updates status before checking whether the checkout exists.
+- Approve, deny, and check-in handlers change database state without checking update results or preventing invalid/repeated state transitions. Related game updates and logs are not transactional.
+- Manager account list has a presentational Remove button only. Dashboard headers, model comments, and account role names use “Manager” where the original requirements use “Advisor”. Confirm whether those roles should be renamed or mapped.
+- The email module imports `nodemailer`, which is not in the declared dependencies, and is not imported by `index.js`. Its SMTP configuration therefore needs both a dependency and configuration before the helpers are usable.
+- MongoDB connection is attempted but the server listens immediately without readiness handling. Route handlers generally lack structured error handling and user-facing validation.
+- There is no test command/test runner in `package.json`. The Markdown files under `tests/` are proposed test plans, not executable automated tests.
 
 ## Suggested implementation sequence
 
-1. Agree the core data contract and product policies: role names, checkout states, multi-game approval behavior, game availability/reservation timing, date/time zone, and whether retaining lost-game history requires soft deletion.
-2. Design and validate the domain schemas for inventory, multi-game checkout, check-in/damage, account roles, and audit history. Add migrations or a deliberate data migration note if existing records matter.
-3. Implement server-side authentication and authorization before exposing staff data or mutations. Define password reset/change behavior and secret handling.
-4. Implement checkout request, staff decision, and check-in flows with validation, persistence, and clear error handling.
-5. Implement inventory management and the required history/audit views.
-6. Add notification delivery and scheduling for Should requirements after core state transitions are dependable.
-7. Add executable tests using the supplied test-plan Markdown as a starting point; then document and verify an actual production deployment, backups, and recovery process.
+1. Fix authorization first: verify JWT account identity and role, protect every staff-only GET and POST, secure cookie options for the deployment environment, and protect password changes with a session.
+2. Repair and validate cart/checkout/approval/denial/check-in persistence, awaiting writes and defining status transitions and availability rules. Decide the multi-game conflict policy and whether inventory updates need transactions.
+3. Complete the required checkout fields, damage disclaimer, member check-in form, and checkout history with denial reason and damage data.
+4. Implement inventory management, Advisor/Manager account lifecycle, and audit events for inventory changes.
+5. Decide whether to finish email integration. Add/configure its dependency and SMTP variables, then wire notifications into committed state transitions and define retry behavior. Implement reminders separately if needed.
+6. Add executable tests based on the existing test-plan Markdown. Then document the chosen production host, secrets, HTTPS, readiness, and MongoDB backup/restore process.
 
-The existing test plans also call out unresolved policy decisions. Resolve those with the project stakeholders rather than silently baking assumptions into implementation.
+Resolve product-policy questions noted in the test plans with project stakeholders rather than silently assuming behavior.
