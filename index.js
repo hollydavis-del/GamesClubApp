@@ -116,15 +116,28 @@ app.post('/completecheckout', async (req, res) => {
         gamearray.push(game.gameId); //add the game object to the array
     }
 
+    if (gamearray.length == 0) //error handling for if the user tries to checkout with an empty cart
+    {
+        res.send("No games in cart to checkout.");
+        return;
+    }
+
     //create a new checkout request in the database with the passed email and estimated return date, while passing our array of game objects to the games field of the checkout request
     CheckoutSchema.create({checkoutid:Date.now(), checkouttype: "Pending", email: email, estimatedreturndate: estimatedreturndate, games: gamearray}); //store the cart items in the games field of the checkout request
 
-    req.cookies['cart'] = []; //clear the cart cookie after the checkout request has been submitted
-    res.send("Checkout request submitted successfully! We'll get back to you soon!");
-
+    res.cookie('cart', [], { maxAge: 900000, httpOnly: true }); //clear the cart cookie after the checkout request has been submitted
 
     //NEED IMPLEMENATION FOR EMAILS AND LOGS HERE
     LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Request", originator: email}); //create a new log entry in the database for the checkout request
+
+    //for emailing the user, "email" is the variable that stores their passed email address
+
+
+    res.redirect("/checkout-success");
+});
+
+app.get('/checkout-success', (req, res) => {
+    res.render('checkout-success');
 });
 
 //handle get request for our password change page
@@ -249,10 +262,8 @@ app.get('/officerview.ejs', authenticatetoken, async (req, res) => { //calls aut
 
     for (let i = 0; i < pendingcheckouts.length; i++)
     {
-        if (pendingGameNameArray[i] == null) //if the array index is null, initialize it to an empty string
-        {
-                pendingGameNameArray[i] = "";
-        }
+        pendingGameNameArray[i] = ""; //set the array index to an empty string so we can concatenate the game names onto it
+
         for (let j = 0; j < pendingcheckouts[i].games.length; j++) //loop through all the games in the checkout request
         {
             const game = await GameSchema.findOne({gameId: pendingcheckouts[i].games[j]}); //find each game in the checkout request
@@ -267,11 +278,9 @@ app.get('/officerview.ejs', authenticatetoken, async (req, res) => { //calls aut
         }
     }
     for (let i = 0; i < activecheckouts.length; i++)
-    {
-        if (activeGameNameArray[i] == null) //if the array index is null, initialize it to an empty string
-            {
-                activeGameNameArray[i] = "";
-            }
+    {    
+        activeGameNameArray[i] = "";
+        
         for (let j = 0; j < activecheckouts[i].games.length; j++) //loop through all the games in the checkout request
         {
             const game = await GameSchema.findOne({gameId: activecheckouts[i].games[j]}); //find each game in the checkout request
@@ -309,6 +318,8 @@ app.post('/approveCheckoutRequest', async (req, res) => {
         LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Approved", originator: email}); //create a new log entry in the database for the checkout request
     }
 
+    const userEmail = checkout.email; //pull the email of the user who made the checkout request for use with emailing them
+
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 });
 //handle post request for officer to deny a pending checkout request
@@ -323,6 +334,11 @@ app.post('/denyCheckoutRequest', async (req, res) => {
     {
         LogSchema.create({timestamp: Date.now(), typeoflog: "Checkout Denied", originator: email}); //create a new log entry in the database for the checkout request
     }
+
+    const denialnote = req.body.note; //pull the note from the form submission for use with emailing the user
+    const userEmail = checkout.email; //pull the email of the user who made the checkout request for use with emailing them
+
+
 
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 });
@@ -348,6 +364,10 @@ app.post('/checkinGame', async (req, res) => {
     {
         LogSchema.create({timestamp: Date.now(), typeoflog: "Game checked back in", originator: email}); //create a new log entry in the database for the checkout request
     }
+
+    const userEmail = checkout.email; //pull the email of the user who made the checkout request for use with emailing them
+
+
 
     res.redirect('/officerview.ejs'); //redirect to the officer view page to refresh the list of pending checkouts
 

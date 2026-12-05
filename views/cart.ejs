@@ -21,7 +21,7 @@
     <!--displays items in checkout cart-->
     <table class ="items">
     <tr>
-        <th>Name</th>
+        <th>Game Name</th>
     </tr>
     <% cart.forEach(function(item){ %>
     <tr>
@@ -41,7 +41,7 @@
     <!--now that we've allowed users to view/edit their cart, we handle the acutal checkout process-->
     <form action="/completecheckout" method="POST">
         <label for="email">DSU Email:</label>
-        <input type="text" id="email" name="email" required><br><br>
+        <input type="email" id="email" name="email" required><br><br>
         <label for="estimatedreturndate">Estimated Return Date:</label>
         <input type="date" id="estimatedreturndate" name="estimatedreturndate" required><br><br>
         <input type="submit" value="Submit Checkout Request">
