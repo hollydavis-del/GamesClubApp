@@ -3,21 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DSU Games Club | Secure Officer Login</title> 
+    <title>DSU Games Club | Secure Login</title> 
     <link href="/css/main.css" rel="stylesheet" type="text/css">
 </head>
 <body>
 <main>
     <ul style="list-style-type: none; margin: 0; padding: 0;">
         <li><a href="/">View Inventory</a></li>
-        <li><a href="login.ejs">Secure Officer Login</a></li>
+        <li><a href="login.ejs">Secure Login</a></li>
 
     </ul>
     <h1>Officer/Manager Login</h1>
 
     <form action="/login" method="POST">
-        <label for="username">Username:</label>
-        <input type="text" id="username" name="username" required><br><br>
+        <label for="email">Email:</label>
+        <input type="text" id="email" name="email" required><br><br>
         <label for="password">Password:</label>
         <input type="password" id="password" name="password" required><br><br>
         <input type="submit" value="Login">

@@ -10,8 +10,8 @@
 <main>
     <ul style="list-style-type: none; margin: 0; padding: 0;">
         <li><a href="/">View Inventory</a></li>
-        <li><a href="login.ejs">Secure Officer Login</a></li>
-        <li><a href="cart.ejs">View Checkout Cart</a></li>
+        <li><a href="/login.ejs">Secure Login</a></li>
+        <li><a href="/cart.ejs">View Checkout Cart</a></li>
 
     </ul>
 
@@ -29,12 +29,17 @@
     </tr>
     <% inventory.forEach(function(item){ %>
     <tr>
-        <td><%= item.title%></td>
-        <td><%= item.minplayers %></td>
-        <td><%= item.maxplayers%></td>
-        <td><%= item.ischeckedout %></td>
-        <td><%= item.expectedreturndate%></td>
-        <td><button>Add to Cart</button></td>
+        <td><%= item.gameTitle%></td>
+        <td><%= item.minPlayers %></td>
+        <td><%= item.maxPlayers %></td>
+        <td><%= item.available? 'Yes' : 'No' %></td>
+        <td><%= item.returnDate ? item.returnDate.toLocaleDateString(): 'N/A' %></td>
+        <td>
+            <form action="/addtocart" method="POST">
+                <input type="hidden" name="gameid" value="<%= item.gameId %>">
+                <input type="submit" value="Add to Cart">
+            </form>
+        </td>
     </tr>
     <% }) %>
     </table>

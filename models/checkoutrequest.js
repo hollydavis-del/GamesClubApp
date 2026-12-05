@@ -1,9 +1,10 @@
 import mongoose from "mongoose";
 const checkoutSchema = new mongoose.Schema({
-  checkouttype: String, //either active or pending
+  checkoutid: Number,
+  checkouttype: String, //either active, pending, completed, or denied
   email:String,
   estimatedreturndate: Date,
-        //have to add some way to represent games within a checkout request
+  games: [{type: Number}], //array of gameids
 },
 {
   collection: "checkoutrequests"
