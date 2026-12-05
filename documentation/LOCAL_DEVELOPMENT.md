@@ -1,0 +1,68 @@
+# Local development setup
+
+This guide starts the application in its current state. It does not configure production hosting.
+
+## Prerequisites
+
+- Node.js and npm installed.
+- A MongoDB instance and a database user with access to the database in the connection string. MongoDB may run locally or be hosted by a provider.
+- A terminal opened in the repository root.
+
+The app uses the `MONGO_URL` environment variable. For a local MongoDB server, a typical URI is `mongodb://127.0.0.1:27017/gamesclub`. For a hosted database, use the provider's URI and ensure the database's network access rules allow your machine to connect.
+
+## Install and configure
+
+1. Install dependencies:
+
+   ```sh
+   npm install
+   ```
+
+2. Create `.env` in the repository root:
+
+   ```dotenv
+   PORT=3000
+   MONGO_URL=mongodb://127.0.0.1:27017/gamesclub
+   ```
+
+   Replace the example URI with your own MongoDB connection string as needed. `.env` is excluded by `.gitignore`; keep credentials there and never commit them.
+
+3. Start the app:
+
+   ```sh
+   npm start
+   ```
+
+   For automatic restarts while editing:
+
+   ```sh
+   npm run dev
+   ```
+
+4. Visit [http://localhost:3000/](http://localhost:3000/) (or the port set in `.env`).
+
+## What to expect
+
+The home page queries the `games` collection and renders the inventory template. The other existing page routes render placeholder pages or query dashboard data. A blank inventory table is expected if the database has no game documents. There is no seed script, so records must be added directly to MongoDB until inventory management is implemented.
+
+The server currently starts listening without waiting for MongoDB to connect. Check the terminal for `connected to Mongodb` or a connection error. Database-backed pages may fail or return errors if the database is unavailable; there is no readiness check or user-facing error page yet.
+
+## Configuration
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `PORT` | Yes for predictable local access | Port passed to Express's HTTP listener. |
+| `MONGO_URL` | Yes for database access | Mongoose MongoDB connection URI. |
+
+No email, session, OAuth, or production settings are implemented/configured. There is no `.env.example` yet; do not put real secrets in a checked-in example file.
+
+## Troubleshooting
+
+- **MongoDB connection error:** confirm MongoDB is running, the URI/database credentials are correct, and hosted database network rules allow the connection.
+- **No games displayed:** confirm the connection succeeded and the database's `games` collection contains documents with fields such as `title`, `minplayers`, `maxplayers`, and `ischeckedout`.
+- **Page does not load at the expected port:** confirm `PORT` is set in `.env` and is not already occupied.
+- **A button or form appears to do nothing / returns an error:** this is expected for several placeholder controls. The current server only defines GET routes; see [Project status and handoff](PROJECT_STATUS.md).
+
+## Stop and reset
+
+Stop the foreground server with Ctrl+C. The app does not include a database reset command. To clear development data, use MongoDB tooling and verify the target database before deleting anything.
