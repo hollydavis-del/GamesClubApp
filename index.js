@@ -38,6 +38,33 @@ app.get('/', async (req, res) => {
     });
 });
 
+//handling the post request when the user searches for a game term
+app.post("/search", async (req, res) =>{
+    const searchterm = req.body.searchterm; //pull user sent search term
+
+    if (!(searchterm.match("[A-Za-z0-9]")))//input handling with regex
+    {
+        res.send("Only letters are allowed when inputting a game title.");
+        return;
+    }
+
+    const searchedinventory = await GameSchema.find({gameTitle: {$regex: searchterm, $options: 'i'}}); //find games matching term disregarding case sensitivity
+
+    if (!searchedinventory) //if query doesn't find anything
+    {
+        res.send("No games found with that title.");
+    }
+
+    res.render('index', {
+        inventory: searchedinventory
+    });
+});
+
+app.post("/clearsearch", async (req, res, next) => {
+    res.redirect('/'); //redirects back to the page with no search term
+    next();
+});
+
 //handle the post request for adding an item to the cart
 app.post('/addtocart', async (req, res) => {
     //pull game id from the form submission

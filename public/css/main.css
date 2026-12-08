@@ -52,3 +52,61 @@ button {
         button:hover {
             background-color: #0056b3;
         }
+
+
+table, td, th {
+  border: 1px solid white;
+  border-collapse: collapse;
+  width: 100%;
+}
+
+td:hover {
+  border:1px solid purple;
+  border-collapse: collapse;
+}
+
+
+/*support for sorting the tables by clicking on headers*/
+
+
+th, td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+
+/* Make the button fill the header cell for a large click target */
+th button {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+th button:hover,th button:focus-visible {
+  color: white;
+  outline: 2px solid purple;
+  outline-offset: 2px;
+}
+
+/* Default unsorted indicator */
+th button::after {
+  content: "↕";
+  opacity: 0.3;
+  margin-left: 8px;
+}
+
+/* Ascending indicator */
+th[aria-sort="ascending"] button::after {
+  content: "▲";
+  opacity: 1;
+}
+
+/* Descending indicator */
+th[aria-sort="descending"] button::after {
+  content: "▼";
+  opacity: 1;
+}

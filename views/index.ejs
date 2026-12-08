@@ -17,14 +17,22 @@
 
     <h1>DSU Games Club Inventory</h1>
     
+    <form action="/search" method="POST">
+            <input type="search" name="searchterm" placeholder="Search for a game by title" required>
+            <input type="submit" value="Search">
+    </form>
+
+    <form action="clearsearch" method="POST">
+        <input type="submit" value="Clear Search">
+    </form>
 
     <table class ="items">
     <tr>
-        <th>Name</th>
-        <th>Minimum Players</th>
-        <th>Maximum Players</th>
-        <th>Is it Available?</th>
-        <th>Estimated Return Time</th>
+        <th><button>Name</button></th>
+        <th><button>Minimum Players</button></th>
+        <th><button>Maximum Players</button></th>
+        <th><button>Is it Available?</button></th>
+        <th><button>Estimated Return Time</button></th>
         <th>Add to Checkout Cart</th>
     </tr>
     <% inventory.forEach(function(item){ %>
