@@ -1,4 +1,3 @@
-
 import sendEmail from "./email.js";
 
 // Notify officers when a checkout request is submitted

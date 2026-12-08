@@ -29,7 +29,7 @@
         <% pending.forEach(function(item){ %>
         <tr>
             <td><%= item.email%></td>
-            <td></td> <!--somehow diplay the games checked out-->
+            <td><%= item.gameTitles.join(", ") %></td>
             <td><%= item.estimatedreturndate%></td>
             <td><button>Approve</button></td>
             <td><button>Deny</button></td>
