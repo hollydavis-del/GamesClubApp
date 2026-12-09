@@ -1,65 +1,195 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DSU Games Club |Officer View</title> 
+    <title>DSU Games Club | Officer Dashboard</title>
     <link href="/css/main.css" rel="stylesheet" type="text/css">
 </head>
+
 <body>
-<main>
-    <ul style="list-style-type: none; margin: 0; padding: 0;">
-        <li><a href="/">View Inventory</a></li>
-        <li><a href="login.ejs">Secure Officer Login</a></li>
-        <li><a href="changepassword.ejs">Change Password</a></li>
 
-    </ul>
-    <h1>Officer Dashboard</h1>
+    <header>
+        <h1>DSU Games Club</h1>
+        <h2>Officer Dashboard</h2>
 
-    <!--table for pending checkout requests-->
-    <h2>Pending Checkout Requests</h2>
-        <table class ="items">
-        <tr>
-            <th>Email</th>
-            <th>Games Checked out</th>
-            <th>Return Date</th>
-            <th>Approve</th>
-            <th>Deny</th>
-        </tr>
-        <% pending.forEach(function(item){ %>
-        <tr>
-            <td><%= item.email%></td>
-            <td><%= item.gameTitles.join(", ") %></td>
-            <td><%= item.estimatedreturndate%></td>
-            <td><button>Approve</button></td>
-            <td><button>Deny</button></td>
-        </tr>
-        <% }) %>
-        </table>
+        <nav>
+        <a href="/">Inventory</a>
+        <a href="/officerview.ejs">Dashboard</a>
 
-    <!--table for active checkout requests-->
-    <h2>Active Checkout Requests</h2>
-        <table class ="items">
-        <tr>
-            <th>Email</th>
-            <th>Games Checked out</th>
-            <th>Due By</th>
-            <th>Check Games Back In</th>
-            <th>Send Email Reminder</th>
-        </tr>
-        <% active.forEach(function(item){ %>
-        <tr>
-            <td><%= item.email%></td>
-            <td></td> <!--somehow diplay the games checked out-->
-            <td><%= item.estimatedreturndate%></td>
-            <td><button>Check Back In</button></td>
-            <td><button>Send Email Reminder</button></td>
-        </tr>
-        <% }) %>
-        </table>
+        <form action="/logout" method="POST" style="display: inline;">
+            <button type="submit">Logout</button>
+        </form>
+    </nav>
+    </header>
 
-    
+    <main>
 
-</main>
+        <!-- PENDING CHECKOUT REQUESTS -->
+        <section>
+            <h2>Pending Checkout Requests</h2>
+
+            <% if (pending.length === 0) { %>
+                <p>There are no pending checkout requests.</p>
+            <% } else { %>
+
+                <% pending.forEach(item => { %>
+                    <div class="checkout-card">
+
+                        <h3>Checkout Request</h3>
+
+                        <p>
+                            <strong>Member Email:</strong>
+                            <%= item.email %>
+                        </p>
+
+                        <p>
+                            <strong>Requested Games:</strong>
+                        </p>
+
+                        <ul>
+                            <% item.gameDetails.forEach(game => { %>
+                                <li>
+                                    <%= game.title %>
+                                    (Game ID: <%= game.gameid %>)
+                                </li>
+                            <% }) %>
+                        </ul>
+
+                        <p>
+                            <strong>Expected Return Date:</strong>
+                            <%= new Date(item.estimatedreturndate).toLocaleDateString() %>
+                        </p>
+
+                        <div class="checkout-actions">
+
+                            <form
+                                action="/approve-checkout/<%= item._id %>"
+                                method="POST"
+                            >
+                                <button type="submit">
+                                    Approve
+                                </button>
+                            </form>
+
+                            <form
+                                action="/deny-checkout/<%= item._id %>"
+                                method="POST"
+                                onsubmit="return getDenialReason(this)"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="reason"
+                                    class="denial-reason"
+                                >
+
+                                <button type="submit">
+                                    Deny
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </div>
+                <% }) %>
+
+            <% } %>
+        </section>
+
+
+        <!-- ACTIVE CHECKOUTS -->
+        <section>
+            <h2>Active Checkouts</h2>
+
+            <% if (active.length === 0) { %>
+                <p>There are no active checkouts.</p>
+            <% } else { %>
+
+                <% active.forEach(item => { %>
+                    <div class="checkout-card">
+
+                        <h3>Active Checkout</h3>
+
+                        <p>
+                            <strong>Member Email:</strong>
+                            <%= item.email %>
+                        </p>
+
+                        <p>
+                            <strong>Expected Return Date:</strong>
+                            <%= new Date(item.estimatedreturndate).toLocaleDateString() %>
+                        </p>
+
+                        <h4>Games</h4>
+
+                        <ul>
+                            <% item.gameDetails.forEach(game => { %>
+                                <li>
+                                    <strong><%= game.title %></strong>
+                                    (Game ID: <%= game.gameid %>)
+
+                                    <% if (game.returned) { %>
+
+                                        <span>
+                                            - Returned
+                                        </span>
+
+                                    <% } else { %>
+
+                                        <form
+                                            action="/return-game/<%= item._id %>/<%= game.gameid %>"
+                                            method="POST"
+                                            style="display: inline;"
+                                            onsubmit="return confirm('Mark <%= game.title %> as returned?')"
+                                        >
+                                            <button type="submit">
+                                                Return Game
+                                            </button>
+                                        </form>
+
+                                    <% } %>
+                                </li>
+                            <% }) %>
+                        </ul>
+
+                    </div>
+                <% }) %>
+
+            <% } %>
+        </section>
+
+    </main>
+
+
+    <script>
+        function getDenialReason(form) {
+            const reason = prompt(
+                "Why are you denying this checkout request?"
+            );
+
+            if (reason === null) {
+                return false;
+            }
+
+            if (reason.trim() === "") {
+                alert("You must provide a reason for denying the request.");
+                return false;
+            }
+
+            const confirmed = confirm(
+                "Are you sure you want to deny this checkout request?"
+            );
+
+            if (!confirmed) {
+                return false;
+            }
+
+            form.querySelector(".denial-reason").value = reason.trim();
+
+            return true;
+        }
+    </script>
+
 </body>
 </html>

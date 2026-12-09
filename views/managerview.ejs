@@ -1,57 +1,91 @@
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DSU Games Club | Manager View</title> 
+    <title>DSU Games Club | Manager Dashboard</title>
     <link href="/css/main.css" rel="stylesheet" type="text/css">
 </head>
 <body>
 <main>
-    <ul style="list-style-type: none; margin: 0; padding: 0;">
-        <li><a href="/">View Inventory</a></li>
-        <li><a href="login.ejs">Secure Officer Login</a></li>
-        <li><a href="changepassword.ejs">Change Password</a></li>
+    <nav>
+        <ul style="list-style-type: none; margin: 0; padding: 0;">
+            <li><a href="/">View Inventory</a></li>
+            <li><a href="/officerview.ejs">Officer Dashboard</a></li>
+            <li><a href="/changepassword.ejs">Change Password</a></li>
+            <li>
+                <form action="/logout" method="POST" style="display: inline;">
+                    <button type="submit">Logout</button>
+                </form>
+            </li>
+        </ul>
+    </nav>
 
-    </ul>
     <h1>Manager Dashboard</h1>
 
-    <!--Table Setup for managing officer accounts-->
+    <!-- Manage officer accounts -->
     <h2>Manage Officer Accounts</h2>
-        <table class ="items">
+
+    <table class="items">
+        <tr>
+            <th>Account Email</th>
+            <th>Account Type</th>
+            <th>Remove Account</th>
+        </tr>
+
+        <% if (account.length === 0) { %>
             <tr>
-                <th>Account Email</th>
-                <th>Remove Account</th>
+                <td colspan="3">No accounts found.</td>
             </tr>
-            <% account.forEach(function(item){ %>
-            <tr>
-                <td><%= item.email%></td>
-                <td><button>Remove Account</button></td>
-            </tr>
-            <% }) %>
-        </table>
-
-
-
-    <!-- table for viewing logs from db-->
-    <h2>View Logs</h2>
-    <table class ="items">
-    <tr>
-        <th>Log Type</th>
-        <th>Originated By</th>
-        <th>Timestamp</th>
-    </tr>
-    <% log.forEach(function(item){ %>
-    <tr>
-        <td><%= item.typeoflog%></td>
-        <td><%= item.origin %></td>
-        <td><%= item.timestamp%></td>
-    </tr>
-    <% }) %>
+        <% } else { %>
+            <% account.forEach(function(item) { %>
+                <tr>
+                    <td><%= item.email %></td>
+                    <td><%= item.accounttype %></td>
+                    <td>
+                        <% if (item.accounttype === "Officer") { %>
+                            <button type="button" disabled>
+                                Remove Account
+                            </button>
+                        <% } else { %>
+                            N/A
+                        <% } %>
+                    </td>
+                </tr>
+            <% }); %>
+        <% } %>
     </table>
 
-    
+    <!-- View audit logs -->
+    <h2>View Logs</h2>
 
+    <table class="items">
+        <tr>
+            <th>Log Type</th>
+            <th>Originated By</th>
+            <th>Timestamp</th>
+        </tr>
+
+        <% if (log.length === 0) { %>
+            <tr>
+                <td colspan="3">No audit logs found.</td>
+            </tr>
+        <% } else { %>
+            <% log.forEach(function(item) { %>
+                <tr>
+                    <td><%= item.typeoflog %></td>
+                    <td><%= item.origin %></td>
+                    <td>
+                        <%= item.timestamp
+                            ? new Date(item.timestamp).toLocaleString()
+                            : "Unknown" %>
+                    </td>
+                </tr>
+            <% }); %>
+        <% } %>
+    </table>
 </main>
 </body>
 </html>

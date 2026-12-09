@@ -1,31 +1,60 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DSU Games Club | Secure Officer Login</title> 
+    <title>DSU Games Club | Secure Login</title>
     <link href="/css/main.css" rel="stylesheet" type="text/css">
 </head>
-<body>
-<main>
-    <ul style="list-style-type: none; margin: 0; padding: 0;">
-        <li><a href="/">View Inventory</a></li>
-        <li><a href="login.ejs">Secure Officer Login</a></li>
 
-    </ul>
+<body>
+
+<main>
+
+    <nav>
+        <ul style="list-style-type: none; margin: 0; padding: 0;">
+            <li><a href="/">View Inventory</a></li>
+        </ul>
+    </nav>
+
     <h1>Officer/Manager Login</h1>
 
+    <% if (typeof error !== "undefined" && error) { %>
+        <p style="color: red;">
+            <%= error %>
+        </p>
+    <% } %>
+
     <form action="/login" method="POST">
-        <label for="username">Username:</label>
-        <input type="text" id="username" name="username" required><br><br>
+
+        <label for="email">Email Address:</label>
+        <input
+            type="email"
+            id="email"
+            name="email"
+            autocomplete="username"
+            required
+        >
+
+        <br><br>
+
         <label for="password">Password:</label>
-        <input type="password" id="password" name="password" required><br><br>
-        <input type="submit" value="Login">
-    </form> <!-- lots of additional backend needed here to verify the login credentials and redirect to the officer page if successful. If not, display an error message. -->
+        <input
+            type="password"
+            id="password"
+            name="password"
+            autocomplete="current-password"
+            required
+        >
 
+        <br><br>
 
-    
+        <button type="submit">Login</button>
+
+    </form>
 
 </main>
+
 </body>
 </html>
