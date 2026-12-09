@@ -1,63 +1,151 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DSU Games Club | Board Game Checkout</title> 
+    <title>DSU Games Club | Board Game Inventory</title>
     <link href="/css/main.css" rel="stylesheet" type="text/css">
 </head>
+
 <body>
+
+<header>
+    <h1>DSU Games Club</h1>
+    <h2>Board Game Inventory</h2>
+
+    <nav>
+        <a href="/">View Inventory</a>
+        <a href="/login.ejs">Officer Login</a>
+        <a href="/cart.ejs">View Checkout Cart</a>
+    </nav>
+</header>
+
 <main>
-    <ul style="list-style-type: none; margin: 0; padding: 0;">
-        <li><a href="/">View Inventory</a></li>
-        <li><a href="login.ejs">Secure Officer Login</a></li>
-        <li><a href="cart.ejs">View Checkout Cart</a></li>
 
-    </ul>
+    <h2>Available Board Games</h2>
 
-    <h1>DSU Games Club Inventory</h1>
+    <p>
+        Browse the Games Club inventory and add available games to your checkout cart.
+    </p>
 
+    <% if (inventory.length === 0) { %>
 
-    <table class ="items">
-    <tr>
-        <th>Name</th>
-        <th>Minimum Players</th>
-        <th>Maximum Players</th>
-        <th>Is it Available?</th>
-        <th>Estimated Return Time</th>
-        <th>Add to Checkout Cart</th>
-    </tr>
-    <% inventory.forEach(function(item){ %>
-    <tr>
-        <td><%= item.title%></td>
-        <td><%= item.minplayers %></td>
-        <td><%= item.maxplayers%></td>
-        <td><%= item.ischeckedout %></td>
-        <td><%= item.expectedreturndate%></td>
-        <td>
-            <button onclick="addToCart(<%= item.gameid %>)">
-                Add to Cart
-            </button>
-        </td>
-    </tr>
-    <% }) %>
-    </table>
+        <p>There are currently no games in the inventory.</p>
 
-    
+    <% } else { %>
+
+        <table class="items">
+
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Minimum Players</th>
+                    <th>Maximum Players</th>
+                    <th>Availability</th>
+                    <th>Expected Return Date</th>
+                    <th>Add to Checkout Cart</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <% inventory.forEach(function(item) { %>
+
+                    <tr>
+
+                        <td><%= item.title %></td>
+
+                        <td><%= item.minplayers %></td>
+
+                        <td><%= item.maxplayers %></td>
+
+                        <td>
+                            <% if (item.ischeckedout) { %>
+                                Checked Out
+                            <% } else { %>
+                                Available
+                            <% } %>
+                        </td>
+
+                        <td>
+                            <% if (item.ischeckedout && item.expectedreturndate) { %>
+                                <%= new Date(item.expectedreturndate).toLocaleDateString() %>
+                            <% } else if (item.ischeckedout) { %>
+                                Not specified
+                            <% } else { %>
+                                -
+                            <% } %>
+                        </td>
+
+                        <td>
+                            <% if (item.ischeckedout) { %>
+
+                                <button type="button" disabled>
+                                    Unavailable
+                                </button>
+
+                            <% } else { %>
+
+                                <button
+                                    type="button"
+                                    onclick="addToCart('<%= item.gameid %>')"
+                                >
+                                    Add to Cart
+                                </button>
+
+                            <% } %>
+                        </td>
+
+                    </tr>
+
+                <% }) %>
+
+            </tbody>
+
+        </table>
+
+    <% } %>
+
+    <p>
+        <a href="/cart.ejs">Go to Checkout Cart</a>
+    </p>
 
 </main>
+
 <script>
+
     function addToCart(gameId) {
-        let cart = JSON.parse(localStorage.getItem("checkoutCart")) || [];
+
+        gameId = Number(gameId);
+
+        let cart = [];
+
+        try {
+            cart = JSON.parse(localStorage.getItem("checkoutCart")) || [];
+        } catch (error) {
+            cart = [];
+        }
 
         if (!cart.includes(gameId)) {
+
             cart.push(gameId);
-            localStorage.setItem("checkoutCart", JSON.stringify(cart));
+
+            localStorage.setItem(
+                "checkoutCart",
+                JSON.stringify(cart)
+            );
+
             alert("Game added to cart!");
+
         } else {
+
             alert("This game is already in your cart.");
+
         }
     }
+
 </script>
+
 </body>
 </html>

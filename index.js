@@ -133,17 +133,12 @@ app.get("/", async (req, res) => {
 });
 
 // Display checkout cart
-app.get("/cart.ejs", async (req, res) => {
+app.get("/cart.ejs", async (req, res, next) => {
     try {
-        const gameinventory = await GameSchema.find();
-
-        res.render("cart", {
-            inventory: gameinventory
-        });
-
+        const inventory = await GameSchema.find();
+        res.render("cart", { inventory });
     } catch (error) {
-        console.error(error);
-        res.status(500).send("Unable to load checkout cart.");
+        next(error);
     }
 });
 

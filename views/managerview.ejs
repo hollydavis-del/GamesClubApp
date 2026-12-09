@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,84 +7,206 @@
     <title>DSU Games Club | Manager Dashboard</title>
     <link href="/css/main.css" rel="stylesheet" type="text/css">
 </head>
+
 <body>
-<main>
+
+<header>
+    <h1>DSU Games Club</h1>
+    <h2>Manager Dashboard</h2>
+
     <nav>
-        <ul style="list-style-type: none; margin: 0; padding: 0;">
-            <li><a href="/">View Inventory</a></li>
-            <li><a href="/officerview.ejs">Officer Dashboard</a></li>
-            <li><a href="/changepassword.ejs">Change Password</a></li>
-            <li>
-                <form action="/logout" method="POST" style="display: inline;">
-                    <button type="submit">Logout</button>
-                </form>
-            </li>
-        </ul>
+        <a href="/">Inventory</a>
+        <a href="/officerview.ejs">Officer Dashboard</a>
+        <a href="/changepassword.ejs">Change Password</a>
+
+        <form action="/logout" method="POST" style="display: inline;">
+            <button type="submit">Logout</button>
+        </form>
     </nav>
+</header>
 
-    <h1>Manager Dashboard</h1>
+<main>
 
-    <!-- Manage officer accounts -->
-    <h2>Manage Officer Accounts</h2>
+    <!-- CREATE OFFICER ACCOUNTS -->
+    <section>
 
-    <table class="items">
-        <tr>
-            <th>Account Email</th>
-            <th>Account Type</th>
-            <th>Remove Account</th>
-        </tr>
+        <h2>Create Officer Account</h2>
 
-        <% if (account.length === 0) { %>
-            <tr>
-                <td colspan="3">No accounts found.</td>
-            </tr>
-        <% } else { %>
-            <% account.forEach(function(item) { %>
+        <p>
+            Managers can create login accounts for new Games Club Officers.
+        </p>
+
+        <form action="/manager/accounts" method="POST">
+
+            <div>
+                <label for="email">Officer Email:</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    required
+                >
+            </div>
+
+            <br>
+
+            <div>
+                <label for="initialPassword">Temporary Password:</label>
+                <input
+                    type="password"
+                    id="initialPassword"
+                    name="initialPassword"
+                    minlength="8"
+                    required
+                >
+            </div>
+
+            <br>
+
+            <div>
+                <label for="confirmPassword">Confirm Password:</label>
+                <input
+                    type="password"
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    minlength="8"
+                    required
+                >
+            </div>
+
+            <br>
+
+            <button type="submit">Create Officer Account</button>
+
+        </form>
+
+    </section>
+
+
+    <!-- MANAGE OFFICER ACCOUNTS -->
+    <section>
+
+        <h2>Manage Officer Accounts</h2>
+
+        <table class="items">
+
+            <thead>
                 <tr>
-                    <td><%= item.email %></td>
-                    <td><%= item.accounttype %></td>
-                    <td>
-                        <% if (item.accounttype === "Officer") { %>
-                            <button type="button" disabled>
-                                Remove Account
-                            </button>
-                        <% } else { %>
-                            N/A
-                        <% } %>
-                    </td>
+                    <th>Account Email</th>
+                    <th>Account Type</th>
+                    <th>Remove Account</th>
                 </tr>
-            <% }); %>
-        <% } %>
-    </table>
+            </thead>
 
-    <!-- View audit logs -->
-    <h2>View Logs</h2>
+            <tbody>
 
-    <table class="items">
-        <tr>
-            <th>Log Type</th>
-            <th>Originated By</th>
-            <th>Timestamp</th>
-        </tr>
+                <% if (account.length === 0) { %>
 
-        <% if (log.length === 0) { %>
-            <tr>
-                <td colspan="3">No audit logs found.</td>
-            </tr>
-        <% } else { %>
-            <% log.forEach(function(item) { %>
+                    <tr>
+                        <td colspan="3">No accounts found.</td>
+                    </tr>
+
+                <% } else { %>
+
+                    <% account.forEach(function(item) { %>
+
+                        <tr>
+
+                            <td><%= item.email %></td>
+
+                            <td><%= item.accounttype %></td>
+
+                            <td>
+
+                                <% if (item.accounttype === "Officer") { %>
+
+                                    <form
+                                        action="/manager/accounts/<%= item._id %>/delete"
+                                        method="POST"
+                                        onsubmit="return confirm('Are you sure you want to remove this Officer account?');"
+                                    >
+                                        <button type="submit">
+                                            Remove Account
+                                        </button>
+                                    </form>
+
+                                <% } else { %>
+
+                                    Manager accounts cannot be removed here.
+
+                                <% } %>
+
+                            </td>
+
+                        </tr>
+
+                    <% }); %>
+
+                <% } %>
+
+            </tbody>
+
+        </table>
+
+    </section>
+
+
+    <!-- AUDIT LOGS -->
+    <section>
+
+        <h2>Audit Logs</h2>
+
+        <p>
+            These logs record actions performed by Officers and Managers.
+        </p>
+
+        <table class="items">
+
+            <thead>
                 <tr>
-                    <td><%= item.typeoflog %></td>
-                    <td><%= item.origin %></td>
-                    <td>
-                        <%= item.timestamp
-                            ? new Date(item.timestamp).toLocaleString()
-                            : "Unknown" %>
-                    </td>
+                    <th>Log Type</th>
+                    <th>Originated By</th>
+                    <th>Timestamp</th>
                 </tr>
-            <% }); %>
-        <% } %>
-    </table>
+            </thead>
+
+            <tbody>
+
+                <% if (log.length === 0) { %>
+
+                    <tr>
+                        <td colspan="3">No audit logs found.</td>
+                    </tr>
+
+                <% } else { %>
+
+                    <% log.forEach(function(item) { %>
+
+                        <tr>
+
+                            <td><%= item.typeoflog %></td>
+
+                            <td><%= item.origin %></td>
+
+                            <td>
+                                <%= item.timestamp
+                                    ? new Date(item.timestamp).toLocaleString()
+                                    : "Unknown" %>
+                            </td>
+
+                        </tr>
+
+                    <% }); %>
+
+                <% } %>
+
+            </tbody>
+
+        </table>
+
+    </section>
+
 </main>
+
 </body>
 </html>

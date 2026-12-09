@@ -10,49 +10,66 @@
 
 <body>
 
-<main>
+<header>
+    <h1>DSU Games Club</h1>
+    <h2>Officer and Manager Login</h2>
 
     <nav>
-        <ul style="list-style-type: none; margin: 0; padding: 0;">
-            <li><a href="/">View Inventory</a></li>
-        </ul>
+        <a href="/">View Inventory</a>
+        <a href="/cart.ejs">Checkout Cart</a>
     </nav>
+</header>
 
-    <h1>Officer/Manager Login</h1>
+<main>
 
-    <% if (typeof error !== "undefined" && error) { %>
-        <p style="color: red;">
-            <%= error %>
+    <section>
+        <h2>Secure Login</h2>
+
+        <p>
+            This login is for authorized Games Club Officers and Managers.
         </p>
-    <% } %>
 
-    <form action="/login" method="POST">
+        <% if (typeof error !== "undefined" && error) { %>
+            <p style="color: red;" role="alert">
+                <%= error %>
+            </p>
+        <% } %>
 
-        <label for="email">Email Address:</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            autocomplete="username"
-            required
-        >
+        <form action="/login" method="POST">
 
-        <br><br>
+            <div>
+                <label for="email">Email Address:</label>
 
-        <label for="password">Password:</label>
-        <input
-            type="password"
-            id="password"
-            name="password"
-            autocomplete="current-password"
-            required
-        >
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    autocomplete="username"
+                    required
+                >
+            </div>
 
-        <br><br>
+            <br>
 
-        <button type="submit">Login</button>
+            <div>
+                <label for="password">Password:</label>
 
-    </form>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <br>
+
+            <button type="submit">Login</button>
+
+        </form>
+
+    </section>
 
 </main>
 

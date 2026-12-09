@@ -21,6 +21,7 @@
     "express-session": "^1.19.0",
     "git": "^0.1.5",
     "mongoose": "^9.13.1",
+    "node-cron": "^4.6.0",
     "nodemailer": "^10.6.2"
   },
   "devDependencies": {
