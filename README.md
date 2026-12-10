@@ -20,7 +20,7 @@ Read [Local development setup](documentation/LOCAL_DEVELOPMENT.md) to run the cu
 
 1. Install a supported Node.js release and make a MongoDB database available locally or through MongoDB Atlas.
 2. Run `npm install`.
-3. Create a `.env` file in the repository root with `PORT=3000`, `MONGO_URL=<your MongoDB connection string>`, `ACCESSTOKEN=<a long random secret>` `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_SECURE=false`, `EMAIL_USER=dsugamesclub@gmail.com`, `EMAIL_PASSWORD=SoManyGames1881`
+3. Create a `.env` file in the repository root with `PORT=3000`, `MONGO_URL=<your MongoDB connection string>`, `ACCESSTOKEN=<a long random secret>`
 4. Run `npm start` and open `http://localhost:3000/`.
 
 See the setup guide for details and current limitations. Do not commit `.env` or credentials.
